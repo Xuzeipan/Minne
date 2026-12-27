@@ -1,0 +1,505 @@
+/* Exact 5x mm scale of Fujifilm Instax Mini (54x86mm -> 270x430px) */
+.instax-stage {
+  --card-w: 270px;
+  --card-h: 430px;
+  --card-r: 3.2px;
+
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 470px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  perspective: 1400px;
+  perspective-origin: 50% 48%;
+  touch-action: none;
+  cursor: grab;
+  isolation: isolate;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.instax-stage.is-dragging {
+  cursor: grabbing;
+}
+
+.instax-desk-shadow {
+  position: absolute;
+  width: calc(var(--card-w) * 0.96);
+  height: calc(var(--card-h) * 0.95);
+  border-radius: 5px;
+  background: radial-gradient(
+    ellipse at 50% 50%,
+    rgba(14, 12, 10, 0.34) 0%,
+    rgba(14, 12, 10, 0.18) 56%,
+    rgba(14, 12, 10, 0) 78%
+  );
+  filter: blur(22px);
+  pointer-events: none;
+  will-change: transform, opacity, filter;
+  z-index: 0;
+}
+
+.instax-contact-shadow {
+  position: absolute;
+  width: calc(var(--card-w) * 0.99);
+  height: calc(var(--card-h) * 0.99);
+  border-radius: 4px;
+  background: rgba(12, 11, 10, 0.22);
+  filter: blur(5px);
+  pointer-events: none;
+  will-change: transform, opacity;
+  z-index: 0;
+}
+
+.instax-card {
+  position: relative;
+  width: var(--card-w);
+  height: var(--card-h);
+  transform-style: preserve-3d;
+  will-change: transform;
+  z-index: 2;
+  outline: none;
+}
+
+.instax-card:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 8px;
+  border-radius: 6px;
+}
+
+/* Authentic paper-thin ~0.6mm laminated film edge (1.4px total depth) */
+.instax-edge-slice {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--card-r);
+  pointer-events: none;
+  backface-visibility: visible;
+}
+.instax-edge-1 { background: #dfe3e0; transform: translateZ(0.55px); }
+.instax-edge-2 { background: #777a7d; transform: translateZ(0.18px); }
+.instax-edge-3 { background: #2c2d30; transform: translateZ(-0.18px); }
+.instax-edge-4 { background: #46484b; transform: translateZ(-0.55px); }
+
+.instax-face {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--card-r);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  overflow: hidden;
+}
+
+/* ================= FRONT FACE ================= */
+.instax-face-front {
+  transform: translateZ(0.74px);
+  background: linear-gradient(155deg, #edf0ee 0%, #e6eae8 48%, #dee3e1 100%);
+  box-shadow:
+    inset 0 0 0 0.9px rgba(30, 34, 32, 0.14),
+    inset 0 0.8px 0 rgba(255, 255, 255, 0.75);
+}
+
+.instax-front-micro-grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.065;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.95' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode: multiply;
+  z-index: 1;
+}
+
+.instax-front-pouch-ridge {
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  bottom: 6px;
+  height: 6px;
+  pointer-events: none;
+  z-index: 2;
+  background: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0) 0%,
+    rgba(20, 24, 22, 0.048) 45%,
+    rgba(255, 255, 255, 0.44) 72%,
+    rgba(0, 0, 0, 0.04) 100%
+  );
+  opacity: var(--ridge-op, 0.65);
+}
+
+/* Flush sharp-cornered 46x62mm photo aperture */
+.instax-photo-window {
+  position: absolute;
+  top: 30px;
+  left: 20px;
+  right: 20px;
+  bottom: 90px;
+  border-radius: 0.8px;
+  overflow: hidden;
+  background: #140e0e;
+  box-shadow:
+    0 0 0 0.6px rgba(18, 16, 16, 0.24),
+    inset 0 0 1.8px rgba(0, 0, 0, 0.35);
+  z-index: 3;
+}
+
+.instax-photo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  filter: contrast(1.09) saturate(1.05) brightness(0.98);
+  transform: scale(1.015);
+  pointer-events: none;
+}
+
+.instax-develop-veil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(125% 95% at 50% 60%, #233234 0%, #192427 55%, #121a1d 100%);
+  z-index: 4;
+}
+
+.instax-photo-window.is-developing .instax-photo-img {
+  animation: instaxDevelopPhoto 3.2s cubic-bezier(0.22, 0.65, 0.28, 1) forwards;
+}
+
+.instax-photo-window.is-developing .instax-develop-veil {
+  animation: instaxDevelopVeil 3.2s cubic-bezier(0.25, 0.55, 0.2, 1) forwards;
+}
+
+@keyframes instaxDevelopPhoto {
+  0%   { filter: brightness(0.28) contrast(0.55) saturate(0.04) sepia(0.35) blur(1.6px); }
+  30%  { filter: brightness(0.58) contrast(0.78) saturate(0.28) sepia(0.22) blur(0.6px); }
+  65%  { filter: brightness(0.86) contrast(0.96) saturate(0.75) sepia(0.08) blur(0.15px); }
+  100% { filter: contrast(1.09) saturate(1.05) brightness(0.98) blur(0px); }
+}
+
+@keyframes instaxDevelopVeil {
+  0%   { opacity: 0.96; }
+  24%  { opacity: 0.76; }
+  56%  { opacity: 0.32; }
+  84%  { opacity: 0.07; }
+  100% { opacity: 0; }
+}
+
+.instax-photo-film-fx {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+  background:
+    linear-gradient(180deg, rgba(16, 12, 10, 0.14) 0%, transparent 5%, transparent 94%, rgba(16, 12, 10, 0.20) 100%),
+    radial-gradient(120% 112% at 50% 48%, transparent 66%, rgba(18, 12, 10, 0.22) 100%);
+}
+
+.instax-photo-grain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
+  opacity: 0.13;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.05' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23g)'/%3E%3C/svg%3E");
+  mix-blend-mode: overlay;
+}
+
+.instax-chin-area {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: 12px;
+  height: 68px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 7;
+}
+
+.instax-chin-note {
+  font-family: "Bradley Hand", "Segoe Script", "Apple Chancery", "Kaiti SC", "STKaiti", cursive, serif;
+  font-size: 18px;
+  line-height: 1.25;
+  letter-spacing: 0.03em;
+  color: rgba(26, 29, 34, 0.85);
+  transform: rotate(-1.2deg);
+  mix-blend-mode: multiply;
+  text-align: center;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.instax-front-env-reflect {
+  position: absolute;
+  inset: -40%;
+  pointer-events: none;
+  z-index: 10;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 400'%3E%3Cdefs%3E%3Cfilter id='b'%3E%3CfeGaussianBlur stdDeviation='12'/%3E%3C/filter%3E%3ClinearGradient id='w1' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ffffff' stop-opacity='0.72'/%3E%3Cstop offset='0.55' stop-color='%23f2f6ff' stop-opacity='0.28'/%3E%3Cstop offset='1' stop-color='%23ffffff' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg filter='url(%23b)'%3E%3Cpath d='M35 28 L145 18 L138 178 L28 188 Z' fill='url(%23w1)'/%3E%3Cpath d='M162 20 L268 30 L260 175 L155 178 Z' fill='url(%23w1)' opacity='0.65'/%3E%3Cpath d='M25 220 Q150 205 275 235 L268 270 Q150 245 20 262 Z' fill='%23ffffff' opacity='0.22'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 100% 100%;
+  transform: translate3d(var(--env-x, 0px), var(--env-y, 0px), 0) rotate(var(--env-rot, -6deg));
+  opacity: var(--front-env-op, 0.24);
+  mix-blend-mode: screen;
+  will-change: transform, opacity;
+}
+
+.instax-front-fresnel {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 11;
+  background:
+    linear-gradient(
+      var(--gloss-angle, 125deg),
+      transparent 18%,
+      rgba(255, 255, 255, 0.04) 38%,
+      rgba(255, 255, 255, 0.44) 49.5%,
+      rgba(246, 250, 255, 0.14) 55%,
+      transparent 72%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(242, 248, 255, var(--fresnel-front, 0.04)) 0%,
+      rgba(255, 255, 255, calc(var(--fresnel-front, 0.04) * 0.55)) 100%
+    );
+  background-size: 250% 250%, 100% 100%;
+  background-position: var(--glare-x, 50%) var(--glare-y, 50%), center;
+  opacity: var(--front-sheen-op, 0.55);
+  mix-blend-mode: screen;
+}
+
+.instax-front-shading {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 12;
+  background:
+    linear-gradient(
+      var(--shade-angle, 118deg),
+      rgba(255, 255, 255, 0.03) 0%,
+      rgba(24, 24, 22, 0) 40%,
+      rgba(24, 24, 22, var(--dir-shade, 0.10)) 100%
+    ),
+    rgba(20, 20, 18, var(--front-shade, 0));
+}
+
+.instax-micro-scratches {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 13;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 320'%3E%3Cg stroke='%23ffffff' fill='none' stroke-linecap='round'%3E%3Cpath d='M32 64 Q44 72 51 88' stroke-width='0.45' opacity='0.35'/%3E%3Cpath d='M140 112 L156 124' stroke-width='0.35' opacity='0.28'/%3E%3Cpath d='M68 188 Q85 184 96 196' stroke-width='0.4' opacity='0.32'/%3E%3Cpath d='M118 42 L126 53' stroke-width='0.35' opacity='0.25'/%3E%3Cpath d='M24 214 Q36 226 42 238' stroke-width='0.4' opacity='0.3'/%3E%3Cpath d='M162 224 L170 240' stroke-width='0.35' opacity='0.26'/%3E%3Cpath d='M84 128 L91 131' stroke-width='0.5' opacity='0.4'/%3E%3Ccircle cx='54' cy='144' r='0.6' fill='%23ffffff' opacity='0.38'/%3E%3Ccircle cx='148' cy='78' r='0.5' fill='%23ffffff' opacity='0.32'/%3E%3Ccircle cx='106' cy='218' r='0.55' fill='%23ffffff' opacity='0.28'/%3E%3Ccircle cx='38' cy='266' r='0.5' fill='%23ffffff' opacity='0.25'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 100% 100%;
+  mix-blend-mode: screen;
+  opacity: var(--scratch-op, 0.14);
+}
+
+/* ================= BACK FACE ================= */
+.instax-face-back {
+  transform: rotateY(180deg) translateZ(0.74px);
+  background: radial-gradient(115% 95% at 46% 42%, #220b10 0%, #17060a 54%, #100406 100%);
+  box-shadow:
+    inset 0 1.4px 0 rgba(232, 236, 233, 0.85),
+    inset 0 -1.6px 0 rgba(226, 230, 227, 0.88),
+    inset 0 0 0 0.6px rgba(255, 255, 255, 0.08);
+}
+
+.instax-back-top-tape {
+  position: absolute;
+  top: 1.4px;
+  left: 0;
+  right: 0;
+  height: 26.5px;
+  z-index: 5;
+  background: linear-gradient(180deg, #47494c 0%, #3c3e41 72%, #313336 90%, #252629 100%);
+  box-shadow:
+    0 2px 3px rgba(0, 0, 0, 0.48),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.09);
+  overflow: hidden;
+}
+
+.instax-back-top-tape::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.18;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='26'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.2' numOctaves='2'/%3E%3C/filter%3E%3Crect width='90' height='26' filter='url(%23p)'/%3E%3C/svg%3E");
+  mix-blend-mode: soft-light;
+}
+
+.instax-back-top-print {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='131' height='26.5' viewBox='0 0 131 26.5'%3E%3Cg fill='%23f1f2f0' opacity='0.93'%3E%3Crect x='3' y='5.8' width='13.2' height='14.6' rx='1.6' fill='none' stroke='%23f1f2f0' stroke-width='1.25'/%3E%3Ccircle cx='9.6' cy='13.1' r='5' fill='none' stroke='%23f1f2f0' stroke-width='1.2'/%3E%3Ccircle cx='9.6' cy='12.2' r='1.85' fill='%23f1f2f0'/%3E%3Cline x1='5.8' y1='9.4' x2='13.4' y2='16.8' stroke='%23f1f2f0' stroke-width='1.4'/%3E%3Ctext x='20' y='17.4' font-family='-apple-system,Helvetica Neue,Arial,sans-serif' font-size='11.4' font-weight='600' letter-spacing='-0.28' transform='scale(0.88, 1.06)' transform-origin='20 17.4'%3EDon't put in mouth.%3C/text%3E%3C/g%3E%3C/svg%3E");
+  background-repeat: repeat-x;
+  background-position: -8px center;
+  background-size: 131px 26.5px;
+}
+
+.instax-back-emulsion-body {
+  position: absolute;
+  top: 28px;
+  left: 0;
+  right: 0;
+  bottom: 63px;
+  z-index: 2;
+  overflow: hidden;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.06) 0%, transparent 4%, transparent 94%, rgba(255,255,255,0.05) 100%),
+    radial-gradient(120% 80% at 30% 25%, rgba(56, 18, 26, 0.34) 0%, transparent 62%);
+}
+
+.instax-back-mirror-env {
+  position: absolute;
+  inset: -45%;
+  pointer-events: none;
+  z-index: 3;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 420'%3E%3Cdefs%3E%3Cfilter id='mb'%3E%3CfeGaussianBlur stdDeviation='6'/%3E%3C/filter%3E%3ClinearGradient id='mg' x1='0' y1='0' x2='0.85' y2='1'%3E%3Cstop offset='0' stop-color='%23f4f8ff' stop-opacity='0.78'/%3E%3Cstop offset='0.45' stop-color='%23d6e0ee' stop-opacity='0.34'/%3E%3Cstop offset='1' stop-color='%23ffffff' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg filter='url(%23mb)'%3E%3Cpath d='M30 28 L142 20 L134 196 L24 206 Z' fill='url(%23mg)'/%3E%3Cpath d='M160 22 L268 30 L260 192 L152 195 Z' fill='url(%23mg)' opacity='0.64'/%3E%3Cpath d='M42 246 C108 232 190 256 264 238 L256 322 C185 336 112 314 38 330 Z' fill='%23e6edf6' opacity='0.28'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 100% 100%;
+  transform: translate3d(var(--back-env-x, 0px), var(--back-env-y, 0px), 0) rotate(var(--back-env-rot, 5deg));
+  opacity: var(--back-mirror-op, 0.30);
+  mix-blend-mode: screen;
+  will-change: transform, opacity;
+}
+
+.instax-back-fresnel-gloss {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  background:
+    linear-gradient(
+      var(--back-gloss-angle, 132deg),
+      transparent 16%,
+      rgba(230, 238, 250, 0.06) 36%,
+      rgba(244, 248, 255, 0.34) 49%,
+      rgba(220, 230, 245, 0.12) 56%,
+      transparent 74%
+    ),
+    linear-gradient(
+      165deg,
+      rgba(215, 224, 236, var(--fresnel-back, 0.08)) 0%,
+      rgba(180, 192, 208, calc(var(--fresnel-back, 0.08) * 0.6)) 55%,
+      rgba(235, 240, 248, calc(var(--fresnel-back, 0.08) * 0.85)) 100%
+    );
+  background-size: 240% 240%, 100% 100%;
+  background-position: var(--back-glare-x, 50%) var(--back-glare-y, 50%), center;
+  opacity: var(--back-gloss-op, 0.65);
+  mix-blend-mode: screen;
+}
+
+.instax-back-scratches {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 260'%3E%3Cg stroke='%23e8dce0' fill='none' stroke-linecap='round'%3E%3Cpath d='M72 34 L88 46' stroke-width='0.5' opacity='0.42'/%3E%3Cpath d='M36 78 Q52 84 61 92' stroke-width='0.45' opacity='0.34'/%3E%3Cpath d='M124 62 Q132 75 138 82' stroke-width='0.4' opacity='0.30'/%3E%3Cpath d='M42 152 Q64 148 76 156' stroke-width='0.45' opacity='0.28'/%3E%3Cpath d='M154 134 L168 148' stroke-width='0.4' opacity='0.32'/%3E%3Cpath d='M92 184 L106 190' stroke-width='0.45' opacity='0.25'/%3E%3Cpath d='M14 218 Q26 232 34 246' stroke-width='0.75' opacity='0.34'/%3E%3Ccircle cx='58' cy='102' r='0.9' fill='%23f2e8ec' opacity='0.35'/%3E%3Ccircle cx='63' cy='104' r='0.5' fill='%23f2e8ec' opacity='0.3'/%3E%3Ccircle cx='144' cy='52' r='0.65' fill='%23f2e8ec' opacity='0.28'/%3E%3Ccircle cx='116' cy='168' r='0.6' fill='%23f2e8ec' opacity='0.25'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 100% 100%;
+  mix-blend-mode: screen;
+  opacity: var(--back-scratch-op, 0.24);
+}
+
+.instax-back-bottom-tape {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 1.6px;
+  height: 61.5px;
+  z-index: 6;
+  background:
+    radial-gradient(38% 24% at 22% 14%, rgba(255,255,255,0.14) 0%, transparent 100%),
+    radial-gradient(34% 22% at 64% 12%, rgba(255,255,255,0.13) 0%, transparent 100%),
+    radial-gradient(28% 20% at 92% 16%, rgba(255,255,255,0.10) 0%, transparent 100%),
+    linear-gradient(180deg, #535558 0%, #46484b 16%, #3d3f42 52%, #35373a 100%);
+  box-shadow:
+    0 -1.5px 2.5px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+
+.instax-back-bottom-tape::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.20;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='62'%3E%3Cfilter id='bp'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='3'/%3E%3C/filter%3E%3Crect width='120' height='62' filter='url(%23bp)'/%3E%3C/svg%3E");
+  mix-blend-mode: soft-light;
+  pointer-events: none;
+}
+
+.instax-back-bottom-print {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='156' height='61.5' viewBox='0 0 156 61.5'%3E%3Cg fill='%23f2f3f1' opacity='0.91'%3E%3Ctext x='78' y='34.2' text-anchor='middle' font-family='-apple-system,SF Pro Display,Helvetica Neue,Arial,sans-serif' font-size='23' font-weight='700' letter-spacing='-0.6'%3Einstax%3C/text%3E%3Ctext x='78' y='49.2' text-anchor='middle' font-family='-apple-system,Helvetica Neue,Arial,sans-serif' font-size='10.8' font-weight='800' letter-spacing='1.25'%3EFUJIFILM%3C/text%3E%3C/g%3E%3C/svg%3E");
+  background-repeat: repeat-x;
+  background-position: -44px center;
+  background-size: 156px 61.5px;
+}
+
+.instax-back-shading {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10;
+  background:
+    linear-gradient(
+      var(--back-shade-angle, 120deg),
+      rgba(255, 255, 255, 0.04) 0%,
+      rgba(0, 0, 0, 0) 45%,
+      rgba(0, 0, 0, var(--back-dir-shade, 0.16)) 100%
+    ),
+    rgba(0, 0, 0, var(--back-shade, 0));
+}
+
+@media (max-width: 520px) {
+  .instax-stage {
+    --card-w: 224px;
+    --card-h: 356px;
+    --card-r: 2.8px;
+    min-height: 390px;
+  }
+  .instax-photo-window {
+    top: 25px;
+    left: 16.5px;
+    right: 16.5px;
+    bottom: 74.5px;
+  }
+  .instax-chin-area {
+    height: 58px;
+    bottom: 8px;
+  }
+  .instax-chin-note {
+    font-size: 15px;
+  }
+  .instax-back-top-tape {
+    height: 22px;
+  }
+  .instax-back-top-print {
+    background-size: 108px 22px;
+    background-position: -7px center;
+  }
+  .instax-back-emulsion-body {
+    top: 23.2px;
+    bottom: 52px;
+  }
+  .instax-back-bottom-tape {
+    height: 51px;
+  }
+  .instax-back-bottom-print {
+    background-size: 129px 51px;
+    background-position: -36px center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .instax-photo-window.is-developing .instax-photo-img,
+  .instax-photo-window.is-developing .instax-develop-veil {
+    animation-duration: 0.4s;
+  }
+}
